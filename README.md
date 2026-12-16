@@ -1,6 +1,6 @@
-# ASCII Wallpapers for Antigravity IDE & Antigravity App
+# ASCII Wallpapers for Antigravity IDE, VS Code & Antigravity App
 
-Live, animated ASCII backgrounds and adaptive theming for **[Antigravity IDE](https://antigravity.google)** (VS Code / Electron workbench) and the **Antigravity Desktop App**, drawn entirely in text characters. Includes **110 themes**, local image/video upload with automatic palette extraction, code-first readability controls, and zero telemetry — nothing leaves your machine.
+Live, animated ASCII backgrounds and adaptive theming for **[Antigravity IDE](https://antigravity.google)**, **Visual Studio Code (VS Code / VS Code Insiders)**, and the **Antigravity Desktop App**, drawn entirely in text characters. Includes **110 themes**, local image/video upload with automatic palette extraction, code-first readability controls, and zero telemetry — nothing leaves your machine.
 
 - **Repository**: [`abirifqi0104-sketch/walpapper_vsc-antigravity-ide`](https://github.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide)
 - **Engineering Spec (PRD, Architecture, UI/UX & Cybersecurity Threat Model)**: [`docs/IDE_ENGINEERING_SPEC.md`](docs/IDE_ENGINEERING_SPEC.md)
@@ -8,9 +8,9 @@ Live, animated ASCII backgrounds and adaptive theming for **[Antigravity IDE](ht
 
 ![Jellyfish theme with the picker open](assets/picker.jpg)
 
-> Unofficial community project extending [`erlttt0/antigravity-ascii-wallpapers`](https://github.com/erlttt0/antigravity-ascii-wallpapers) with full **Antigravity IDE** Hybrid Extension + Live Canvas Workbench support. Not affiliated with or endorsed by Google.
+> Unofficial community project extending [`erlttt0/antigravity-ascii-wallpapers`](https://github.com/erlttt0/antigravity-ascii-wallpapers) with full **Antigravity IDE & Visual Studio Code** Hybrid Extension + Live Canvas Workbench support. Not affiliated with or endorsed by Google or Microsoft.
 
-## Quick Start for Antigravity IDE
+## Quick Start for Antigravity IDE & Visual Studio Code (VS Code)
 
 Clone this repository:
 ```bash
@@ -18,31 +18,41 @@ git clone https://github.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide.g
 cd walpapper_vsc-antigravity-ide
 ```
 
-### Option A — Layer 1: Antigravity IDE Extension (Zero Core-File Changes)
+### Option A — Layer 1: IDE Extension (Zero Core-File Changes — Antigravity IDE & VS Code)
 - Adds a **Sidebar Theme Studio** with live animated ASCII previews, Status Bar switcher, Command Palette (`Ctrl+Alt+Shift+W`), and automatic `workbench.colorCustomizations` across all 110 themes while keeping IntelliSense/Hover popups opaque.
-- Open [`ide-extension/`](ide-extension/) in Antigravity IDE and press `F5`, or package as `.vsix` (see [`ide-extension/README.md`](ide-extension/README.md)).
+- Open [`ide-extension/`](ide-extension/) in **Antigravity IDE** or **VS Code** and press `F5`, or package as `.vsix` (see [`ide-extension/README.md`](ide-extension/README.md)).
 
 ### Option B — Layer 2: Live Canvas Workbench Engine (Animated ASCII Behind Monaco Editor)
-Renders all 110 live animated ASCII scenes (plus local `PNG`/`JPEG`/`WebP`/`GIF`/`MP4`/`WebM` uploads) behind Monaco Editor and IDE panels, with **Readability Scrim** (`0%–92%`), **Calm Editor Zone**, floating Theme Picker (`Ctrl+Alt+W`), and Settings Modal (`Alt+Shift+S`). 100% compliant with Antigravity IDE's strict **CSP** and **Trusted Types** (`require-trusted-types-for 'script'`).
+Renders all 110 live animated ASCII scenes (plus local custom image/video uploads — PNG/JPEG/WebP/GIF in VS Code & Antigravity IDE; MP4/WebM in Antigravity IDE) behind Monaco Editor and IDE panels, with **Readability Scrim** (`0%–92%`), **Calm Editor Zone**, floating Theme Picker (`Ctrl+Alt+W`), and Settings Modal (`Alt+Shift+S`). 100% compliant with strict **CSP** and **Trusted Types** (`require-trusted-types-for 'script'`).
 
 **Windows (PowerShell):**
 ```powershell
-# Close Antigravity IDE first, then verify & install
-node .\ide\manage-ide-wallpapers.cjs verify
-.\ide\install-ide.ps1 -Action install
+# Close Antigravity IDE / VS Code first, then verify all detected IDEs
+node .\ide\manage-ide-wallpapers.cjs verify --target all
 
-# Optional: also enable on the Jetski Agent view
-.\ide\install-ide.ps1 -Action install -IncludeAgent
+# Install to Antigravity IDE only
+.\ide\install-ide.ps1 -Action install -Target antigravity
 
-# Cleanly restore original IDE files anytime
-.\ide\install-ide.ps1 -Action uninstall
+# Install to Visual Studio Code (VS Code) only
+.\ide\install-ide.ps1 -Action install -Target vscode
+
+# Install to BOTH Antigravity IDE and VS Code at once
+.\ide\install-ide.ps1 -Action install -Target all
+
+# Optional: also enable on Antigravity IDE's Jetski Agent view
+.\ide\install-ide.ps1 -Action install -Target antigravity -IncludeAgent
+
+# Cleanly restore original files anytime (antigravity | vscode | vscode-insiders | all)
+.\ide\install-ide.ps1 -Action uninstall -Target all
 ```
 
 **macOS / Linux:**
 ```bash
-./ide/install-ide.sh verify
-./ide/install-ide.sh install
-./ide/install-ide.sh uninstall
+./ide/install-ide.sh verify --target all
+./ide/install-ide.sh install --target vscode
+./ide/install-ide.sh install --target antigravity
+./ide/install-ide.sh install --target all
+./ide/install-ide.sh uninstall --target all
 ```
 
 ### Run Automated Functional & Security Tests

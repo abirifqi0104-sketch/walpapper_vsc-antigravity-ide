@@ -366,7 +366,11 @@
       };
       const onError = () => {
         try { URL.revokeObjectURL(url); } catch { /* ignore */ }
-        reject(new Error('Failed to decode media file'));
+        reject(new Error(
+          kind === 'video'
+            ? 'Video playback was blocked by this IDE\'s strict media-src CSP (use PNG, JPEG, WebP, or animated GIF in VS Code).'
+            : 'Failed to decode media file.'
+        ));
       };
       if (kind === 'video') {
         node.addEventListener('loadeddata', onReady, { once: true });

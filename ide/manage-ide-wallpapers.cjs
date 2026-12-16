@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Usage: node ide/manage-ide-wallpapers.cjs install|verify|status|restore|uninstall [ide-app-path] [--include-agent] */
+/* Usage: node ide/manage-ide-wallpapers.cjs install|verify|status|restore|uninstall [ide-path] [--target antigravity|vscode|vscode-insiders|all] [--include-agent] */
 'use strict';
 
 const fs = require('fs');
@@ -62,47 +62,148 @@ function writeAtomic(targetPath, data) {
 }
 
 function workbenchDirOf(appRoot) {
-  return path.join(appRoot, 'out', 'vs', 'code', 'electron-browser', 'workbench');
+  const browserDir = path.join(appRoot, 'out', 'vs', 'code', 'electron-browser', 'workbench');
+  if (isFile(path.join(browserDir, 'workbench.html'))) return browserDir;
+  const sandboxDir = path.join(appRoot, 'out', 'vs', 'code', 'electron-sandbox', 'workbench');
+  if (isFile(path.join(sandboxDir, 'workbench.html'))) return sandboxDir;
+  return browserDir;
 }
 
-function resolveIdeAppRoot(customArg) {
-  const custom = customArg || process.env.ANTIGRAVITY_IDE_PATH;
+function resolveVersionedAppDir(baseDir) {
+  if (!isDir(baseDir)) return null;
+  const direct = path.join(baseDir, 'resources', 'app');
+  if (isFile(path.join(workbenchDirOf(direct), 'workbench.html'))) return direct;
+
+  // Modern Windows VS Code uses <installDir>/<commitHash>/resources/app pointed to by bin/code.cmd
+  for (const cmdName of ['code.cmd', 'code-insiders.cmd']) {
+    const cmdPath = path.join(baseDir, 'bin', cmdName);
+    if (isFile(cmdPath)) {
+      try {
+        const text = fs.readFileSync(cmdPath, 'utf8');
+        const m = text.match(/([0-9a-f]{8,40})[\\/]+resources[\\/]+app[\\/]+out[\\/]+cli\.js/i);
+        if (m) {
+          const pointed = path.join(baseDir, m[1], 'resources', 'app');
+          if (isFile(path.join(workbenchDirOf(pointed), 'workbench.html'))) return pointed;
+        }
+      } catch { /* ignore */ }
+    }
+  }
+
+  // Fallback: newest commit-hash subdirectory containing resources/app
+  try {
+    const subdirs = fs.readdirSync(baseDir, { withFileTypes: true })
+      .filter(d => d.isDirectory() && /^[0-9a-f]{8,40}$/i.test(d.name))
+      .map(d => {
+        const appPath = path.join(baseDir, d.name, 'resources', 'app');
+        const wbHtml = path.join(workbenchDirOf(appPath), 'workbench.html');
+        if (!isFile(wbHtml)) return null;
+        return { appPath, mtime: fs.statSync(wbHtml).mtimeMs };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtime - a.mtime);
+    if (subdirs.length) return subdirs[0].appPath;
+  } catch { /* ignore */ }
+
+  return null;
+}
+
+function getCandidateBasesForTarget(target) {
+  const t = String(target || 'antigravity').toLowerCase();
+  if (t === 'vscode') {
+    if (process.platform === 'win32') {
+      return [
+        ...(process.env.LOCALAPPDATA ? [path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code')] : []),
+        ...(process.env.ProgramFiles ? [path.join(process.env.ProgramFiles, 'Microsoft VS Code')] : [])
+      ];
+    }
+    if (process.platform === 'darwin') {
+      return [
+        '/Applications/Visual Studio Code.app/Contents/Resources/app',
+        path.join(os.homedir(), 'Applications', 'Visual Studio Code.app', 'Contents', 'Resources', 'app')
+      ];
+    }
+    return [
+      '/usr/share/code/resources/app',
+      '/opt/visual-studio-code/resources/app',
+      '/snap/code/current/usr/share/code/resources/app'
+    ];
+  }
+  if (t === 'vscode-insiders') {
+    if (process.platform === 'win32') {
+      return [
+        ...(process.env.LOCALAPPDATA ? [path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code Insiders')] : []),
+        ...(process.env.ProgramFiles ? [path.join(process.env.ProgramFiles, 'Microsoft VS Code Insiders')] : [])
+      ];
+    }
+    if (process.platform === 'darwin') {
+      return [
+        '/Applications/Visual Studio Code - Insiders.app/Contents/Resources/app',
+        path.join(os.homedir(), 'Applications', 'Visual Studio Code - Insiders.app', 'Contents', 'Resources', 'app')
+      ];
+    }
+    return [
+      '/usr/share/code-insiders/resources/app',
+      '/opt/visual-studio-code-insiders/resources/app'
+    ];
+  }
+  // Default: Antigravity IDE
+  if (process.platform === 'win32') {
+    return [
+      ...(process.env.LOCALAPPDATA ? [
+        path.join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity IDE'),
+        path.join(process.env.LOCALAPPDATA, 'Programs', 'antigravity-ide')
+      ] : []),
+      ...(process.env.ProgramFiles ? [path.join(process.env.ProgramFiles, 'Antigravity IDE')] : [])
+    ];
+  }
+  if (process.platform === 'darwin') {
+    return [
+      '/Applications/Antigravity IDE.app/Contents/Resources/app',
+      path.join(os.homedir(), 'Applications', 'Antigravity IDE.app', 'Contents', 'Resources', 'app')
+    ];
+  }
+  return [
+    '/opt/Antigravity IDE/resources/app',
+    '/opt/antigravity-ide/resources/app',
+    '/usr/share/antigravity-ide/resources/app',
+    path.join(os.homedir(), '.local', 'share', 'antigravity-ide', 'resources', 'app')
+  ];
+}
+
+function resolveIdeAppRoot(customArg, target = 'antigravity') {
+  const t = String(target || 'antigravity').toLowerCase();
+  const envDefault = t === 'vscode' || t === 'vscode-insiders'
+    ? process.env.VSCODE_APP_PATH
+    : process.env.ANTIGRAVITY_IDE_PATH;
+  const custom = customArg || envDefault;
   if (custom) {
     const resolved = path.resolve(custom);
-    const candidates = [
-      resolved,
-      path.join(resolved, 'resources', 'app'),
-      path.join(resolved, 'Contents', 'Resources', 'app')
-    ];
-    for (const c of candidates) {
-      if (isFile(path.join(workbenchDirOf(c), 'workbench.html'))) return c;
-    }
+    if (isFile(path.join(workbenchDirOf(resolved), 'workbench.html'))) return resolved;
+    const versioned = resolveVersionedAppDir(resolved);
+    if (versioned) return versioned;
+    const macApp = path.join(resolved, 'Contents', 'Resources', 'app');
+    if (isFile(path.join(workbenchDirOf(macApp), 'workbench.html'))) return macApp;
     return resolved;
   }
 
-  const candidates = process.platform === 'win32'
-    ? [
-        ...(process.env.LOCALAPPDATA ? [
-          path.join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity IDE', 'resources', 'app'),
-          path.join(process.env.LOCALAPPDATA, 'Programs', 'antigravity-ide', 'resources', 'app')
-        ] : []),
-        ...(process.env.ProgramFiles ? [
-          path.join(process.env.ProgramFiles, 'Antigravity IDE', 'resources', 'app')
-        ] : [])
-      ]
-    : process.platform === 'darwin'
-    ? [
-        '/Applications/Antigravity IDE.app/Contents/Resources/app',
-        path.join(os.homedir(), 'Applications', 'Antigravity IDE.app', 'Contents', 'Resources', 'app')
-      ]
-    : [
-        '/opt/Antigravity IDE/resources/app',
-        '/opt/antigravity-ide/resources/app',
-        '/usr/share/antigravity-ide/resources/app',
-        path.join(os.homedir(), '.local', 'share', 'antigravity-ide', 'resources', 'app')
-      ];
+  const bases = getCandidateBasesForTarget(t);
+  for (const base of bases) {
+    if (isFile(path.join(workbenchDirOf(base), 'workbench.html'))) return base;
+    const versioned = resolveVersionedAppDir(base);
+    if (versioned) return versioned;
+  }
+  return bases[0] ? (bases[0].endsWith('app') ? bases[0] : path.join(bases[0], 'resources', 'app')) : '';
+}
 
-  return candidates.find(c => isFile(path.join(workbenchDirOf(c), 'workbench.html'))) || candidates[0] || '';
+function detectInstalledTargets() {
+  const targets = [];
+  for (const id of ['antigravity', 'vscode', 'vscode-insiders']) {
+    const appRoot = resolveIdeAppRoot('', id);
+    if (appRoot && isFile(path.join(workbenchDirOf(appRoot), 'workbench.html'))) {
+      targets.push({ target: id, appRoot });
+    }
+  }
+  return targets;
 }
 
 function checkRuntimeSecurity(source, label) {
@@ -223,13 +324,14 @@ function inspectIde(appRoot, opts = {}) {
     catch { warnings.push(`Receipt at ${receiptPath} is unreadable JSON`); }
   }
 
-  // Check product.json checksums transparently
   const productPath = path.join(appRoot, 'product.json');
+  let productLongName = pkg.name || 'unknown';
   if (isFile(productPath)) {
     try {
       const prod = JSON.parse(fs.readFileSync(productPath, 'utf8'));
+      if (prod && prod.nameLong) productLongName = prod.nameLong;
       if (prod && prod.checksums && Object.keys(prod.checksums).length > 0) {
-        warnings.push('Antigravity IDE includes product.json integrity checksums; you may see a one-time "installation appears to be corrupt" toast which can be dismissed safely.');
+        warnings.push(`${productLongName} includes product.json integrity checksums; you may see a one-time "installation appears to be corrupt" toast which can be dismissed safely.`);
       }
     } catch { /* ignore */ }
   }
@@ -238,7 +340,7 @@ function inspectIde(appRoot, opts = {}) {
     appRoot,
     workbenchDir: wbDir,
     version: pkg.version || 'unknown',
-    product: pkg.name || 'unknown',
+    product: productLongName,
     installed,
     receipt,
     targets,
@@ -389,53 +491,96 @@ function restoreIde(appRoot, opts = {}) {
   return { appRoot, restored };
 }
 
+function parseTargetFlag(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--target' && args[i + 1]) return args[i + 1].toLowerCase();
+    if (args[i].startsWith('--target=')) return args[i].slice('--target='.length).toLowerCase();
+  }
+  return 'antigravity';
+}
+
+function extractPositionalPath(args) {
+  for (let i = 1; i < args.length; i++) {
+    if (args[i] === '--target') { i++; continue; }
+    if (args[i].startsWith('--')) continue;
+    return args[i];
+  }
+  return '';
+}
+
+function runForTarget(action, appRoot, includeAgent) {
+  if (action === 'status') {
+    const s = statusIde(appRoot, { includeAgent });
+    console.log(`Product:   ${s.product} (${s.version})`);
+    console.log(`App root:  ${s.appRoot}`);
+    console.log(`Installed: ${s.installed ? 'yes' : 'no'}`);
+    if (s.errors.length) console.log('Errors:\n  - ' + s.errors.join('\n  - '));
+    if (s.warnings.length) console.log('Notes:\n  - ' + s.warnings.join('\n  - '));
+    return s.errors.length === 0;
+  }
+  if (action === 'verify') {
+    const v = verifyIde(appRoot, { includeAgent });
+    console.log(`Product:      ${v.product} (${v.version})`);
+    console.log(`App root:     ${v.appRoot}`);
+    console.log(`Bundle size:  ${v.bundleBytes} bytes (SHA-256: ${v.bundleSha256.slice(0, 16)}...)`);
+    console.log(`Security:     Trusted Types & CSP checks passed`);
+    console.log(`Can install:  ${v.canInstall ? 'yes' : 'no'}`);
+    if (v.errors.length) console.log('Errors:\n  - ' + v.errors.join('\n  - '));
+    if (v.warnings.length) console.log('Notes:\n  - ' + v.warnings.join('\n  - '));
+    return v.canInstall;
+  }
+  if (action === 'install') {
+    const res = installIde(appRoot, { includeAgent });
+    console.log(`Installed ASCII Wallpapers into ${res.product} at ${res.appRoot} (v${res.version}).`);
+    console.log(`Targets patched: ${res.targets.join(', ')}`);
+    if (res.warnings.length) console.log('Notes:\n  - ' + res.warnings.join('\n  - '));
+    console.log('Restart your IDE and press Ctrl+Alt+W (Themes) or Alt+Shift+S (Settings).');
+    return true;
+  }
+  if (action === 'restore') {
+    const res = restoreIde(appRoot, { includeAgent });
+    console.log(`Restored IDE at ${res.appRoot}. Files restored: ${res.restored.join(', ') || 'none'}`);
+    return true;
+  }
+  return false;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const rawAction = (args[0] || '').toLowerCase();
   const action = rawAction === 'uninstall' ? 'restore' : rawAction;
   const includeAgent = args.includes('--include-agent');
-  const pathArg = args.slice(1).find(a => !a.startsWith('--'));
+  const target = parseTargetFlag(args);
+  const pathArg = extractPositionalPath(args);
 
   if (!['install', 'verify', 'status', 'restore'].includes(action)) {
-    console.error('Usage: node ide/manage-ide-wallpapers.cjs <install|verify|status|restore|uninstall> [ide-path] [--include-agent]');
+    console.error('Usage: node ide/manage-ide-wallpapers.cjs <install|verify|status|restore|uninstall> [ide-path] [--target antigravity|vscode|vscode-insiders|all] [--include-agent]');
+    process.exit(1);
+  }
+  if (!['antigravity', 'vscode', 'vscode-insiders', 'all'].includes(target)) {
+    console.error(`Invalid --target "${target}". Use antigravity, vscode, vscode-insiders, or all.`);
     process.exit(1);
   }
 
-  const appRoot = resolveIdeAppRoot(pathArg);
   try {
-    if (action === 'status') {
-      const s = statusIde(appRoot, { includeAgent });
-      console.log(`Product:   ${s.product} (${s.version})`);
-      console.log(`App root:  ${s.appRoot}`);
-      console.log(`Installed: ${s.installed ? 'yes' : 'no'}`);
-      if (s.errors.length) console.log('Errors:\n  - ' + s.errors.join('\n  - '));
-      if (s.warnings.length) console.log('Notes:\n  - ' + s.warnings.join('\n  - '));
-      process.exit(s.errors.length ? 1 : 0);
+    if (target === 'all' && !pathArg) {
+      const detected = detectInstalledTargets();
+      if (!detected.length) {
+        console.error('No Antigravity IDE or VS Code installations were detected.');
+        process.exit(1);
+      }
+      let allOk = true;
+      for (let i = 0; i < detected.length; i++) {
+        if (i > 0) console.log('');
+        console.log(`=== Target: ${detected[i].target} ===`);
+        if (!runForTarget(action, detected[i].appRoot, includeAgent)) allOk = false;
+      }
+      process.exit(allOk ? 0 : 1);
     }
-    if (action === 'verify') {
-      const v = verifyIde(appRoot, { includeAgent });
-      console.log(`Product:      ${v.product} (${v.version})`);
-      console.log(`App root:     ${v.appRoot}`);
-      console.log(`Bundle size:  ${v.bundleBytes} bytes (SHA-256: ${v.bundleSha256.slice(0, 16)}...)`);
-      console.log(`Security:     Trusted Types & CSP checks passed`);
-      console.log(`Can install:  ${v.canInstall ? 'yes' : 'no'}`);
-      if (v.errors.length) console.log('Errors:\n  - ' + v.errors.join('\n  - '));
-      if (v.warnings.length) console.log('Notes:\n  - ' + v.warnings.join('\n  - '));
-      process.exit(v.canInstall ? 0 : 1);
-    }
-    if (action === 'install') {
-      const res = installIde(appRoot, { includeAgent });
-      console.log(`Installed Antigravity IDE ASCII Wallpapers into ${res.appRoot} (v${res.version}).`);
-      console.log(`Targets patched: ${res.targets.join(', ')}`);
-      if (res.warnings.length) console.log('Notes:\n  - ' + res.warnings.join('\n  - '));
-      console.log('Restart Antigravity IDE and press Ctrl+Alt+W (Themes) or Alt+Shift+S (Settings).');
-      return;
-    }
-    if (action === 'restore') {
-      const res = restoreIde(appRoot, { includeAgent });
-      console.log(`Restored Antigravity IDE at ${res.appRoot}. Files restored: ${res.restored.join(', ') || 'none'}`);
-      return;
-    }
+
+    const appRoot = resolveIdeAppRoot(pathArg, target);
+    const ok = runForTarget(action, appRoot, includeAgent);
+    process.exit(ok ? 0 : 1);
   } catch (err) {
     console.error('Error:', err.message);
     process.exit(1);
@@ -452,6 +597,8 @@ module.exports = {
   MARKER_START,
   MARKER_END,
   resolveIdeAppRoot,
+  resolveVersionedAppDir,
+  detectInstalledTargets,
   workbenchDirOf,
   checkRuntimeSecurity,
   buildBundle,

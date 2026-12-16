@@ -225,4 +225,60 @@ test('IDE extension manifest and strict-CSP nonce webview HTML are valid', () =>
   assert.ok(!html.includes("'unsafe-eval'"), 'Webview CSP must not allow unsafe-eval');
 });
 
-console.log(`\nAll ${passed} Antigravity IDE tests passed.`);
+// ---- 5. Visual Studio Code Support Tests ----
+test('VS Code versioned commit-hash directory resolves active build from bin/code.cmd', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-ver-test-'));
+  try {
+    const oldApp = path.join(tmpRoot, '1111aaaa11', 'resources', 'app');
+    const activeApp = path.join(tmpRoot, '2222bbbb22', 'resources', 'app');
+    const oldWb = path.join(oldApp, 'out', 'vs', 'code', 'electron-browser', 'workbench');
+    const activeWb = path.join(activeApp, 'out', 'vs', 'code', 'electron-browser', 'workbench');
+    fs.mkdirSync(oldWb, { recursive: true });
+    fs.mkdirSync(activeWb, { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'bin'), { recursive: true });
+
+    const vscodeHtml = `<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; script-src 'self' 'unsafe-eval' blob:; require-trusted-types-for 'script';" /></head><body></body><script src="./workbench.js" type="module"></script></html>`;
+    fs.writeFileSync(path.join(oldWb, 'workbench.html'), vscodeHtml);
+    fs.writeFileSync(path.join(activeWb, 'workbench.html'), vscodeHtml);
+    fs.writeFileSync(path.join(activeApp, 'package.json'), JSON.stringify({ name: 'code-oss-dev', version: '1.108.0' }));
+    fs.writeFileSync(path.join(activeApp, 'product.json'), JSON.stringify({ nameLong: 'Visual Studio Code', checksums: {} }));
+    fs.writeFileSync(path.join(tmpRoot, 'bin', 'code.cmd'), '"%~dp0..\\Code.exe" "%~dp0..\\2222bbbb22\\resources\\app\\out\\cli.js" %*\r\n');
+
+    const resolved = ideManager.resolveIdeAppRoot(tmpRoot, 'vscode');
+    assert.strictEqual(resolved, activeApp, 'Should resolve active commit folder from bin/code.cmd');
+
+    const ver = ideManager.verifyIde(resolved);
+    assert.strictEqual(ver.canInstall, true);
+    assert.strictEqual(ver.product, 'Visual Studio Code');
+
+    ideManager.installIde(resolved);
+    const patched = fs.readFileSync(path.join(activeWb, 'workbench.html'), 'utf8');
+    assert.ok(patched.includes(ideManager.MARKER_START));
+    assert.ok(patched.includes("media-src 'self'"), 'VS Code CSP must remain completely untouched');
+
+    ideManager.restoreIde(resolved);
+    assert.strictEqual(fs.readFileSync(path.join(activeWb, 'workbench.html'), 'utf8'), vscodeHtml);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Legacy VS Code electron-sandbox/workbench layout is supported', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-sandbox-test-'));
+  try {
+    const appRoot = path.join(tmpRoot, 'resources', 'app');
+    const sbWb = path.join(appRoot, 'out', 'vs', 'code', 'electron-sandbox', 'workbench');
+    fs.mkdirSync(sbWb, { recursive: true });
+    fs.writeFileSync(path.join(appRoot, 'package.json'), JSON.stringify({ name: 'code-oss-dev', version: '1.96.0' }));
+    fs.writeFileSync(path.join(sbWb, 'workbench.html'), `<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="script-src 'self';" /></head><body><script src="./workbench.js"></script></body></html>`);
+
+    const resolved = ideManager.resolveIdeAppRoot(tmpRoot, 'vscode');
+    assert.strictEqual(resolved, appRoot);
+    assert.strictEqual(ideManager.workbenchDirOf(appRoot), sbWb);
+    assert.strictEqual(ideManager.verifyIde(appRoot).canInstall, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+console.log(`\nAll ${passed} Antigravity IDE & VS Code tests passed.`);

@@ -1,6 +1,8 @@
 param(
   [ValidateSet('install', 'verify', 'status', 'restore', 'uninstall')]
   [string]$Action = 'install',
+  [ValidateSet('antigravity', 'vscode', 'vscode-insiders', 'all')]
+  [string]$Target = 'antigravity',
   [string]$IdePath = '',
   [switch]$IncludeAgent
 )
@@ -15,7 +17,7 @@ if (-not $nodeCmd) {
   exit 1
 }
 
-$argsList = @($Manager, $Action)
+$argsList = @($Manager, $Action, '--target', $Target)
 if ($IdePath) { $argsList += $IdePath }
 if ($IncludeAgent) { $argsList += '--include-agent' }
 
