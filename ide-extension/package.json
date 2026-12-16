@@ -1,0 +1,119 @@
+{
+  "name": "antigravity-ascii-wallpapers-ide",
+  "displayName": "Antigravity ASCII Wallpapers",
+  "description": "110 live animated ASCII wallpaper themes, adaptive IDE color theming, and readability controls for Antigravity IDE.",
+  "version": "1.0.0",
+  "publisher": "antigravity-community",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Themes",
+    "Visualization"
+  ],
+  "keywords": [
+    "antigravity",
+    "ascii",
+    "wallpaper",
+    "themes",
+    "readability"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "antigravityAscii",
+          "title": "ASCII Wallpapers",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "antigravityAscii": [
+        {
+          "type": "webview",
+          "id": "antigravityAscii.pickerView",
+          "name": "Theme Studio"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "antigravityAscii.pickTheme",
+        "title": "Antigravity ASCII: Pick Theme"
+      },
+      {
+        "command": "antigravityAscii.shuffleTheme",
+        "title": "Antigravity ASCII: Shuffle Theme"
+      },
+      {
+        "command": "antigravityAscii.resetTheme",
+        "title": "Antigravity ASCII: Reset IDE Colors"
+      },
+      {
+        "command": "antigravityAscii.toggleTranslucent",
+        "title": "Antigravity ASCII: Toggle Live Canvas Translucency"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "antigravityAscii.pickTheme",
+        "key": "ctrl+alt+shift+w",
+        "mac": "cmd+alt+shift+w"
+      }
+    ],
+    "configuration": {
+      "title": "Antigravity ASCII Wallpapers",
+      "properties": {
+        "antigravityAsciiWallpapers.theme": {
+          "type": "string",
+          "default": "aurora",
+          "description": "Active ASCII wallpaper theme ID (or 'off' to disable)."
+        },
+        "antigravityAsciiWallpapers.scrimOpacity": {
+          "type": "number",
+          "default": 62,
+          "minimum": 0,
+          "maximum": 92,
+          "description": "Editor readability scrim opacity percentage (higher = sharper code contrast)."
+        },
+        "antigravityAsciiWallpapers.translucentMode": {
+          "type": "boolean",
+          "default": false,
+          "description": "Apply translucent workbench color tokens for use with the Live Canvas Workbench Engine."
+        },
+        "antigravityAsciiWallpapers.glyphs": {
+          "type": "string",
+          "enum": [
+            "ascii",
+            "braille",
+            "blocks",
+            "katakana"
+          ],
+          "default": "ascii",
+          "description": "Character glyph set used for ASCII previews and scenes."
+        },
+        "antigravityAsciiWallpapers.scale": {
+          "type": "string",
+          "enum": [
+            "fine",
+            "normal",
+            "chunky"
+          ],
+          "default": "normal",
+          "description": "Grid density for ASCII character cells."
+        },
+        "antigravityAsciiWallpapers.paused": {
+          "type": "boolean",
+          "default": false,
+          "description": "Pause sidebar ASCII preview animation."
+        }
+      }
+    }
+  }
+}

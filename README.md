@@ -1,12 +1,55 @@
-# ASCII Wallpapers for Antigravity
+# ASCII Wallpapers for Antigravity IDE & Antigravity App
 
-Live, animated backgrounds for the [Antigravity](https://antigravity.google) desktop app, drawn entirely in text characters. 110 themes (including your own image or video upload), a searchable sidebar picker, a conversation dial, and nothing leaves your machine.
+Live, animated ASCII backgrounds and adaptive theming for **[Antigravity IDE](https://antigravity.google)** (VS Code / Electron workbench) and the **Antigravity Desktop App**, drawn entirely in text characters. Includes **110 themes**, local image/video upload with automatic palette extraction, code-first readability controls, and zero telemetry — nothing leaves your machine.
 
-**[Watch the demo and see the themes →](https://mix4o445.github.io/antigravity-ascii-wallpapers/)**
+- **Repository**: [`abirifqi0104-sketch/walpapper_vsc-antigravity-ide`](https://github.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide)
+- **Engineering Spec (PRD, Architecture, UI/UX & Cybersecurity Threat Model)**: [`docs/IDE_ENGINEERING_SPEC.md`](docs/IDE_ENGINEERING_SPEC.md)
+- **[Watch the theme demo →](https://mix4o445.github.io/antigravity-ascii-wallpapers/)**
 
 ![Jellyfish theme with the picker open](assets/picker.jpg)
 
-> Unofficial community mod. Not affiliated with or endorsed by Google. It patches your local copy of the app (with a verified backup), so use it at your own risk.
+> Unofficial community project extending [`erlttt0/antigravity-ascii-wallpapers`](https://github.com/erlttt0/antigravity-ascii-wallpapers) with full **Antigravity IDE** Hybrid Extension + Live Canvas Workbench support. Not affiliated with or endorsed by Google.
+
+## Quick Start for Antigravity IDE
+
+Clone this repository:
+```bash
+git clone https://github.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide.git
+cd walpapper_vsc-antigravity-ide
+```
+
+### Option A — Layer 1: Antigravity IDE Extension (Zero Core-File Changes)
+- Adds a **Sidebar Theme Studio** with live animated ASCII previews, Status Bar switcher, Command Palette (`Ctrl+Alt+Shift+W`), and automatic `workbench.colorCustomizations` across all 110 themes while keeping IntelliSense/Hover popups opaque.
+- Open [`ide-extension/`](ide-extension/) in Antigravity IDE and press `F5`, or package as `.vsix` (see [`ide-extension/README.md`](ide-extension/README.md)).
+
+### Option B — Layer 2: Live Canvas Workbench Engine (Animated ASCII Behind Monaco Editor)
+Renders all 110 live animated ASCII scenes (plus local `PNG`/`JPEG`/`WebP`/`GIF`/`MP4`/`WebM` uploads) behind Monaco Editor and IDE panels, with **Readability Scrim** (`0%–92%`), **Calm Editor Zone**, floating Theme Picker (`Ctrl+Alt+W`), and Settings Modal (`Alt+Shift+S`). 100% compliant with Antigravity IDE's strict **CSP** and **Trusted Types** (`require-trusted-types-for 'script'`).
+
+**Windows (PowerShell):**
+```powershell
+# Close Antigravity IDE first, then verify & install
+node .\ide\manage-ide-wallpapers.cjs verify
+.\ide\install-ide.ps1 -Action install
+
+# Optional: also enable on the Jetski Agent view
+.\ide\install-ide.ps1 -Action install -IncludeAgent
+
+# Cleanly restore original IDE files anytime
+.\ide\install-ide.ps1 -Action uninstall
+```
+
+**macOS / Linux:**
+```bash
+./ide/install-ide.sh verify
+./ide/install-ide.sh install
+./ide/install-ide.sh uninstall
+```
+
+### Run Automated Functional & Security Tests
+```bash
+node tests/ide-wallpapers.test.cjs
+node tests/manage-wallpapers.test.cjs
+```
 
 ## Features
 
@@ -40,7 +83,7 @@ Signed macOS builds of Antigravity cannot use this mod. Replacing an archive ins
 
 Versions **2.29.0** and **2.28.2** were inspected by hand. Other versions are checked automatically before anything is changed (see [Safety checks](#safety-checks)), and the installer refuses any build that fails them.
 
-## Install
+## Install (Antigravity Desktop App)
 
 ### Quick install (recommended)
 
@@ -48,13 +91,13 @@ Close Antigravity completely, then run one command in Terminal (macOS / Linux) o
 
 **Linux (also works with unsigned macOS builds):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash
 ```
 *(Automatically retries with `sudo` if `/Applications` or `/opt` requires administrator privileges.)*
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.ps1 | iex
 ```
 
 Reopen Antigravity and click **Themes** (or press **Cmd+Option+W** / **Ctrl+Alt+W**).
@@ -62,13 +105,13 @@ Reopen Antigravity and click **Themes** (or press **Cmd+Option+W** / **Ctrl+Alt+
 Other one-liner commands on macOS & Linux:
 ```bash
 # Check status without changing anything
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash -s -- status
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash -s -- status
 
 # Dry-run archive rebuild verification
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash -s -- verify
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash -s -- verify
 
 # Install to a custom Antigravity path
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash -s -- install /path/to/Antigravity.app
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash -s -- install /path/to/Antigravity.app
 ```
 
 ### Manual install (from local clone or ZIP)
@@ -110,7 +153,7 @@ The Extras pack is now part of this mod. Close Antigravity and run the normal in
 Updates replace the app archive, which removes the wallpapers. Close Antigravity and re-run the install command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash
 ```
 
 Or turn on **Auto-reinstall after Antigravity updates** in **Settings (`Alt+Shift+S`) → Updates** (off by default) to have a lightweight background check detect app updates and reinstall automatically once Antigravity closes.
@@ -123,12 +166,12 @@ Close Antigravity completely, then run:
 
 **macOS & Linux:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.sh | bash -s -- uninstall
+curl -fsSL https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.sh | bash -s -- uninstall
 ```
 
 **Windows (PowerShell):**
 ```powershell
-$env:ASCII_WALLPAPERS_ACTION = "uninstall"; irm https://raw.githubusercontent.com/erlttt0/antigravity-ascii-wallpapers/main/install.ps1 | iex
+$env:ASCII_WALLPAPERS_ACTION = "uninstall"; irm https://raw.githubusercontent.com/abirifqi0104-sketch/walpapper_vsc-antigravity-ide/main/install.ps1 | iex
 ```
 
 Or from a local folder: `node manage-wallpapers.cjs restore` (`uninstall` is an alias for `restore`). The original archive is kept next to the app as `app.asar.ascii-wallpapers.backup`. Restore checks hashes first and refuses to overwrite a newer app version.
@@ -158,8 +201,48 @@ Agent reactivity uses the running-agent count that Antigravity already sends fro
 | `ascii-wallpapers.js` | Theme definitions, picker UI, topbar/sidebar theming and quota bar |
 | `model-slider.js` | Animated Shadow DOM model intelligence slider, plus the Extras: settings panel, clean start, conversation dial, acrylic and equalizer bridge, and the wallpaper frame budget |
 | `wallpapers-main.js` | Saves preferences, handles `version.json` auto-updates, and runs the Extras' main-process side (acrylic glass, equalizer audio, conversation list) |
-| `manage-wallpapers.cjs` | Install, verify, status and restore |
+| `manage-wallpapers.cjs` | Install, verify, status and restore (Antigravity Desktop App) |
+| `shared/themes-catalog.js` | Shared 110-theme catalog, categories, tags, media validator & IDE color mapper |
+| `ide/ide-wallpapers-runtime.js` | Trusted-Types & strict-CSP-compliant live canvas runtime for Antigravity IDE |
+| `ide/manage-ide-wallpapers.cjs` | Safe CLI installer (`install`, `verify`, `status`, `restore`/`uninstall`) for Antigravity IDE |
+| `ide-extension/` | Standalone Antigravity IDE Extension (Sidebar Theme Studio, Status Bar, Command Palette, `workbench.colorCustomizations`) |
+| `docs/IDE_ENGINEERING_SPEC.md` | Full PRD, Hybrid System Architecture, UI/UX Readability Spec & Cybersecurity Threat Model |
 | `version.json` | Current mod version and release notes for auto-updates |
+
+## Antigravity IDE Support (Hybrid Architecture)
+
+This repository also supports **Antigravity IDE** (`v1.107.0+`) via a two-layer hybrid architecture engineered for code readability and strict Trusted Types / CSP compliance (see [`docs/IDE_ENGINEERING_SPEC.md`](docs/IDE_ENGINEERING_SPEC.md)):
+
+### Layer 1: Antigravity IDE Extension (`ide-extension/`, zero core-file changes)
+- Provides a **Sidebar Theme Studio** with live animated ASCII previews, Status Bar switcher, Command Palette (`Ctrl+Alt+Shift+W`), and instant `workbench.colorCustomizations` across all 110 themes while keeping IntelliSense/hover popups crisp and opaque.
+- Open `ide-extension/` in Antigravity IDE and press `F5`, or package as `.vsix` (see [`ide-extension/README.md`](ide-extension/README.md)).
+
+### Layer 2: Live Canvas Workbench Engine (`ide/`, optional)
+Renders all 110 live animated ASCII scenes (plus local PNG/JPEG/WebP/GIF/MP4/WebM uploads with auto palette extraction) directly behind Monaco Editor and IDE panels, with a configurable **Readability Scrim** (`Alt+Shift+S`) and floating **Theme Picker** (`Ctrl+Alt+W`):
+
+```powershell
+# Windows (PowerShell) — dry-run verify, install, and restore
+node .\ide\manage-ide-wallpapers.cjs status
+node .\ide\manage-ide-wallpapers.cjs verify
+.\ide\install-ide.ps1 -Action install
+# Optional: also enable on the Jetski Agent view
+.\ide\install-ide.ps1 -Action install -IncludeAgent
+# Cleanly restore original files
+.\ide\install-ide.ps1 -Action uninstall
+```
+
+```bash
+# macOS / Linux
+./ide/install-ide.sh verify
+./ide/install-ide.sh install
+./ide/install-ide.sh uninstall
+```
+
+Run the automated functional & security test suites:
+```bash
+node tests/manage-wallpapers.test.cjs
+node tests/ide-wallpapers.test.cjs
+```
 
 ## Contributors
 
