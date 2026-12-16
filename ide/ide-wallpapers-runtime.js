@@ -11,7 +11,8 @@
   const catalog = globalThis.AgyAsciiCatalog;
   if (!catalog || !Array.isArray(catalog.THEMES)) return;
 
-  const PREFS_KEY = 'asciiWallpaperIdePrefs.v1';
+  const PREFS_KEY = 'asciiWallpaperIdePrefs.v2';
+  const LEGACY_PREFS_KEY = 'asciiWallpaperIdePrefs.v1';
   const IDB_NAME = 'agyIdeAsciiMediaDB';
   const IDB_STORE = 'media';
   const themes = catalog.THEMES.map(t => ({ ...t }));
@@ -69,7 +70,13 @@
   function loadRawPrefs() {
     try {
       const raw = window.localStorage.getItem(PREFS_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (raw) return JSON.parse(raw);
+      const legacy = window.localStorage.getItem(LEGACY_PREFS_KEY);
+      if (legacy) {
+        const p = JSON.parse(legacy);
+        return { theme: p?.theme, favorites: p?.favorites, glyphs: p?.glyphs, scale: p?.scale };
+      }
+      return null;
     } catch {
       return null;
     }
@@ -419,11 +426,9 @@
       return '#agy-ide-ascii-backdrop{display:none!important;}';
     }
     const scrimAlpha = Math.max(0, Math.min(0.92, prefs.scrimOpacity / 100));
-    const surfaceAlpha = Math.max(0.15, Math.min(0.94, scrimAlpha));
-    const chromeAlpha = Math.max(0.28, Math.min(0.96, scrimAlpha + 0.14));
-    const panelBg = catalog.withAlpha(theme.panel, surfaceAlpha);
-    const chromeBg = catalog.withAlpha(theme.chrome, chromeAlpha);
-    const barBg = catalog.withAlpha(theme.sky, Math.min(0.96, chromeAlpha + 0.05));
+    const chromeTint = catalog.withAlpha(theme.chrome, Math.min(0.45, scrimAlpha * 0.65));
+    const barTint = catalog.withAlpha(theme.sky, Math.min(0.55, scrimAlpha * 0.75 + 0.12));
+    const tabActiveTint = catalog.withAlpha(theme.card, Math.min(0.65, scrimAlpha * 0.8 + 0.16));
     const applyEditor = prefs.scope === 'all' || prefs.scope === 'editor';
     const applyChrome = prefs.scope === 'all' || prefs.scope === 'chrome';
 
@@ -431,25 +436,40 @@
       '#agy-ide-ascii-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}',
       '#agy-ide-ascii-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}',
       '.agy-ide-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}',
-      `#agy-ide-ascii-scrim{position:absolute;inset:0;background:${catalog.withAlpha(theme.panel, prefs.theme === 'custom' && customMedia.mode === 'picture' ? customMedia.dim / 100 : scrimAlpha * 0.45)};pointer-events:none;}`,
-      '.monaco-workbench{position:relative;z-index:1;background-color:transparent!important;}'
+      `#agy-ide-ascii-scrim{position:absolute;inset:0;background:${catalog.withAlpha(theme.panel, prefs.theme === 'custom' && customMedia.mode === 'picture' ? customMedia.dim / 100 : scrimAlpha)};pointer-events:none;}`,
+      'html,body,.monaco-workbench{background:transparent!important;background-color:transparent!important;}',
+      '.monaco-workbench{position:relative;z-index:1;}',
+      '.monaco-workbench .monaco-grid-view,.monaco-workbench .monaco-grid-branch-node,.monaco-workbench .split-view-view,.monaco-workbench .monaco-pane-view,.monaco-workbench .pane,.monaco-workbench .pane-body{background-color:transparent!important;}'
     ];
 
     if (applyEditor) {
       rules.push(
-        `.monaco-workbench .part.editor,.monaco-workbench .part.editor>.content,.monaco-workbench .editor-container,.monaco-workbench .monaco-editor,.monaco-workbench .monaco-editor-background,.monaco-workbench .monaco-editor .margin{background-color:${panelBg}!important;}`
+        `:root,body,.monaco-workbench{--vscode-editor-background:transparent!important;--vscode-editorGutter-background:transparent!important;--vscode-breadcrumb-background:transparent!important;--vscode-editorStickyScroll-background:${chromeTint}!important;--vscode-editorGroupHeader-noTabsBackground:transparent!important;}`,
+        '.monaco-workbench .part.editor,.monaco-workbench .part.editor>.content,.monaco-workbench .editor-group-container,.monaco-workbench .editor-container,.monaco-workbench .editor-instance,.monaco-workbench .monaco-editor,.monaco-workbench .monaco-editor-background,.monaco-workbench .monaco-editor .margin,.monaco-workbench .monaco-editor .overflow-guard,.monaco-workbench .monaco-editor .monaco-scrollable-element,.monaco-workbench .breadcrumbs-control,.monaco-workbench .monaco-breadcrumbs{background:transparent!important;background-color:transparent!important;}',
+        `.monaco-workbench .monaco-editor .sticky-widget{background-color:${chromeTint}!important;}`
       );
     }
-    if (applyChrome && prefs.recolor) {
+
+    if (applyChrome) {
       rules.push(
-        `.monaco-workbench .part.sidebar,.monaco-workbench .part.auxiliarybar,.monaco-workbench .part.panel{background-color:${chromeBg}!important;border-color:${theme.border}!important;}`,
-        `.monaco-workbench .part.activitybar,.monaco-workbench .part.titlebar,.monaco-workbench .part.statusbar{background-color:${barBg}!important;border-color:${theme.border}!important;}`,
-        `.monaco-workbench .tabs-container,.monaco-workbench .editor-group-container>.title{background-color:${chromeBg}!important;}`
+        `:root,body,.monaco-workbench{--vscode-sideBar-background:transparent!important;--vscode-sideBarSectionHeader-background:${chromeTint}!important;--vscode-activityBar-background:${barTint}!important;--vscode-panel-background:transparent!important;--vscode-panelSection-dropBackground:${chromeTint}!important;--vscode-terminal-background:transparent!important;--vscode-editorGroupHeader-tabsBackground:${chromeTint}!important;--vscode-tab-inactiveBackground:transparent!important;--vscode-tab-activeBackground:${tabActiveTint}!important;--vscode-titleBar-activeBackground:${barTint}!important;--vscode-titleBar-inactiveBackground:${barTint}!important;--vscode-statusBar-background:${barTint}!important;--vscode-auxiliaryBar-background:transparent!important;--vscode-chat-requestBackground:${chromeTint}!important;}`,
+        // Left Explorer Sidebar, Activity Bar, Title Bar, Status Bar
+        '.monaco-workbench .part.sidebar,.monaco-workbench .part.sidebar>.content,.monaco-workbench .part.sidebar .composite.title,.monaco-workbench .part.sidebar .pane-header,.monaco-workbench .part.sidebar .monaco-list,.monaco-workbench .part.sidebar .monaco-list-rows,.monaco-workbench .part.sidebar .monaco-tl-row,.monaco-workbench .part.sidebar .monaco-scrollable-element{background:transparent!important;background-color:transparent!important;}',
+        `.monaco-workbench .part.activitybar,.monaco-workbench .part.activitybar>.content,.monaco-workbench .part.titlebar,.monaco-workbench .part.statusbar{background-color:${barTint}!important;border-color:${theme.border}!important;}`,
+        `.monaco-workbench .part.editor .editor-group-container>.title,.monaco-workbench .tabs-and-actions-container,.monaco-workbench .tabs-container{background-color:${chromeTint}!important;}`,
+        `.monaco-workbench .tab:not(.active){background-color:transparent!important;}.monaco-workbench .tab.active{background-color:${tabActiveTint}!important;}`,
+        // Bottom Panel & Integrated Terminal (xterm.js)
+        '.monaco-workbench .part.panel,.monaco-workbench .part.panel>.content,.monaco-workbench .part.panel .composite.title,.monaco-workbench .part.panel .pane-header,.monaco-workbench .part.panel .monaco-list,.monaco-workbench .part.panel .monaco-list-rows,.monaco-workbench .terminal-outer-container,.monaco-workbench .terminal-wrapper,.monaco-workbench .terminal,.monaco-workbench .xterm,.monaco-workbench .xterm-viewport,.monaco-workbench .xterm-screen{background:transparent!important;background-color:transparent!important;}',
+        // Right Auxiliary Bar & Antigravity Agent Chat Panel
+        '.monaco-workbench .part.auxiliarybar,.monaco-workbench .part.auxiliarybar>.content,.monaco-workbench .part.auxiliarybar .composite.title,.monaco-workbench .part.auxiliarybar .pane-header,.monaco-workbench .part.auxiliarybar .monaco-list,.monaco-workbench .part.auxiliarybar .monaco-list-rows,.monaco-workbench .part.auxiliarybar .interactive-session,.monaco-workbench .part.auxiliarybar .interactive-list,.monaco-workbench .part.auxiliarybar [class*="bg-"]{background-color:transparent!important;}',
+        `.monaco-workbench .part.sidebar,.monaco-workbench .part.auxiliarybar,.monaco-workbench .part.panel{border-color:${theme.border}!important;}`
       );
     }
-    // Keep interactive popups, autocomplete, tooltips, and dialogs crisp & opaque
+
+    // Keep interactive popups, autocomplete, tooltips, command palette, and context menus crisp & opaque
     rules.push(
-      `.monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.context-view .monaco-menu-container,.quick-input-widget{background-color:${theme.card}!important;border-color:${theme.border}!important;}`
+      `:root,body,.monaco-workbench{--vscode-editorWidget-background:${theme.card}!important;--vscode-editorSuggestWidget-background:${theme.card}!important;--vscode-editorHoverWidget-background:${theme.card}!important;--vscode-quickInput-background:${theme.card}!important;--vscode-menu-background:${theme.card}!important;}`,
+      `.monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.context-view .monaco-menu-container,.quick-input-widget,.monaco-dialog-box{background-color:${theme.card}!important;border-color:${theme.border}!important;}`
     );
     return rules.join('\n');
   }

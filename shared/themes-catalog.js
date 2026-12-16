@@ -238,14 +238,14 @@
   function validateIdePrefs(raw, defaults) {
     const base = Object.assign({
       theme: 'aurora',
-      intensity: 85,
-      scrimOpacity: 62,
+      intensity: 95,
+      scrimOpacity: 32,
       paused: false,
       recolor: true,
       glyphs: 'ascii',
       scale: 'normal',
       scope: 'all',
-      calmEditor: true,
+      calmEditor: false,
       favorites: []
     }, defaults || {});
     const p = raw && typeof raw === 'object' ? raw : {};
@@ -262,7 +262,7 @@
       glyphs: GLYPHS.includes(p.glyphs) ? p.glyphs : base.glyphs,
       scale: SCALES.includes(p.scale) ? p.scale : base.scale,
       scope: SCOPES.includes(p.scope) ? p.scope : base.scope,
-      calmEditor: p.calmEditor !== false,
+      calmEditor: typeof p.calmEditor === 'boolean' ? p.calmEditor : base.calmEditor,
       favorites: favs
     };
   }
