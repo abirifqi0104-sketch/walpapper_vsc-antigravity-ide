@@ -206,6 +206,7 @@
   const GLYPHS = Object.freeze(['ascii', 'braille', 'blocks', 'katakana']);
   const SCALES = Object.freeze(['fine', 'normal', 'chunky']);
   const SCOPES = Object.freeze(['all', 'editor', 'chrome']);
+  const LAYER_MODES = Object.freeze(['blend', 'behind']);
 
   function getCategory(id) {
     return THEME_CAT_MAP[id] || 'scenes';
@@ -238,13 +239,14 @@
   function validateIdePrefs(raw, defaults) {
     const base = Object.assign({
       theme: 'aurora',
-      intensity: 95,
-      scrimOpacity: 32,
+      intensity: 100,
+      scrimOpacity: 35,
       paused: false,
       recolor: true,
       glyphs: 'ascii',
       scale: 'normal',
       scope: 'all',
+      layerMode: 'blend',
       calmEditor: false,
       favorites: []
     }, defaults || {});
@@ -262,6 +264,7 @@
       glyphs: GLYPHS.includes(p.glyphs) ? p.glyphs : base.glyphs,
       scale: SCALES.includes(p.scale) ? p.scale : base.scale,
       scope: SCOPES.includes(p.scope) ? p.scope : base.scope,
+      layerMode: LAYER_MODES.includes(p.layerMode) ? p.layerMode : base.layerMode,
       calmEditor: typeof p.calmEditor === 'boolean' ? p.calmEditor : base.calmEditor,
       favorites: favs
     };
@@ -336,6 +339,7 @@
     GLYPHS,
     SCALES,
     SCOPES,
+    LAYER_MODES,
     getCategory,
     findTheme,
     withAlpha,

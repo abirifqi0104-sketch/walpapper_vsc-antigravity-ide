@@ -43,6 +43,7 @@
   let mediaEl = null;
   let scrimEl = null;
   let styleEl = null;
+  let headObserver = null;
   let uiHost = null;
   let shadow = null;
   let pickerDrawer = null;
@@ -406,6 +407,16 @@
       styleEl = document.createElement('style');
       styleEl.id = 'agy-ide-ascii-style';
       document.head.appendChild(styleEl);
+    } else if (document.head.lastElementChild !== styleEl) {
+      document.head.appendChild(styleEl);
+    }
+    if (!headObserver && typeof MutationObserver === 'function' && document.head) {
+      headObserver = new MutationObserver(() => {
+        if (styleEl && styleEl.isConnected && document.head.lastElementChild !== styleEl) {
+          document.head.appendChild(styleEl);
+        }
+      });
+      headObserver.observe(document.head, { childList: true });
     }
   }
 
@@ -425,7 +436,25 @@
     if (!theme) {
       return '#agy-ide-ascii-backdrop{display:none!important;}';
     }
+    const isBlend = prefs.layerMode !== 'behind';
+    const isPic = prefs.theme === 'custom' && Boolean(customMedia.url && customMedia.el) && customMedia.mode === 'picture';
     const scrimAlpha = Math.max(0, Math.min(0.92, prefs.scrimOpacity / 100));
+    const blendOpacity = Math.max(0.08, Math.min(0.95, 1 - scrimAlpha));
+    const blendMode = theme.light ? 'multiply' : 'screen';
+
+    if (isBlend) {
+      // Full-Screen Blend Layer: renders seamlessly over Activity Bar, Explorer, Monaco Editor, WebGL Terminal, and Agent Chat!
+      const picOpacity = Math.max(0.1, Math.min(0.85, (100 - customMedia.dim) / 100));
+      return [
+        `#agy-ide-ascii-backdrop{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden;mix-blend-mode:${isPic ? 'normal' : blendMode};opacity:${isPic ? picOpacity : blendOpacity};}`,
+        '#agy-ide-ascii-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}',
+        '.agy-ide-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}',
+        '#agy-ide-ascii-scrim{display:none!important;}',
+        `.monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.context-view .monaco-menu-container,.quick-input-widget,.monaco-dialog-box{position:relative;z-index:200!important;}`
+      ].join('\n');
+    }
+
+    // Behind Workbench Mode: ID-specificity transparent panels + always-last <style>
     const chromeTint = catalog.withAlpha(theme.chrome, Math.min(0.45, scrimAlpha * 0.65));
     const barTint = catalog.withAlpha(theme.sky, Math.min(0.55, scrimAlpha * 0.75 + 0.12));
     const tabActiveTint = catalog.withAlpha(theme.card, Math.min(0.65, scrimAlpha * 0.8 + 0.16));
@@ -433,10 +462,10 @@
     const applyChrome = prefs.scope === 'all' || prefs.scope === 'chrome';
 
     const rules = [
-      '#agy-ide-ascii-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}',
+      '#agy-ide-ascii-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;mix-blend-mode:normal;opacity:1;}',
       '#agy-ide-ascii-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}',
       '.agy-ide-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}',
-      `#agy-ide-ascii-scrim{position:absolute;inset:0;background:${catalog.withAlpha(theme.panel, prefs.theme === 'custom' && customMedia.mode === 'picture' ? customMedia.dim / 100 : scrimAlpha)};pointer-events:none;}`,
+      `#agy-ide-ascii-scrim{position:absolute;inset:0;background:${catalog.withAlpha(theme.panel, isPic ? customMedia.dim / 100 : scrimAlpha)};pointer-events:none;}`,
       'html,body,.monaco-workbench{background:transparent!important;background-color:transparent!important;}',
       '.monaco-workbench{position:relative;z-index:1;}',
       '.monaco-workbench .monaco-grid-view,.monaco-workbench .monaco-grid-branch-node,.monaco-workbench .split-view-view,.monaco-workbench .monaco-pane-view,.monaco-workbench .pane,.monaco-workbench .pane-body{background-color:transparent!important;}'
@@ -445,7 +474,7 @@
     if (applyEditor) {
       rules.push(
         `:root,body,.monaco-workbench{--vscode-editor-background:transparent!important;--vscode-editorGutter-background:transparent!important;--vscode-breadcrumb-background:transparent!important;--vscode-editorStickyScroll-background:${chromeTint}!important;--vscode-editorGroupHeader-noTabsBackground:transparent!important;}`,
-        '.monaco-workbench .part.editor,.monaco-workbench .part.editor>.content,.monaco-workbench .editor-group-container,.monaco-workbench .editor-container,.monaco-workbench .editor-instance,.monaco-workbench .monaco-editor,.monaco-workbench .monaco-editor-background,.monaco-workbench .monaco-editor .margin,.monaco-workbench .monaco-editor .overflow-guard,.monaco-workbench .monaco-editor .monaco-scrollable-element,.monaco-workbench .breadcrumbs-control,.monaco-workbench .monaco-breadcrumbs{background:transparent!important;background-color:transparent!important;}',
+        '#workbench\\.parts\\.editor,#workbench\\.parts\\.editor>.content,.monaco-workbench .part.editor,.monaco-workbench .part.editor>.content,.monaco-workbench .editor-group-container,.monaco-workbench .editor-container,.monaco-workbench .editor-instance,.monaco-workbench .monaco-editor,.monaco-workbench .monaco-editor-background,.monaco-workbench .monaco-editor .margin,.monaco-workbench .monaco-editor .overflow-guard,.monaco-workbench .monaco-editor .monaco-scrollable-element,.monaco-workbench .breadcrumbs-control,.monaco-workbench .monaco-breadcrumbs{background:transparent!important;background-color:transparent!important;}',
         `.monaco-workbench .monaco-editor .sticky-widget{background-color:${chromeTint}!important;}`
       );
     }
@@ -453,20 +482,16 @@
     if (applyChrome) {
       rules.push(
         `:root,body,.monaco-workbench{--vscode-sideBar-background:transparent!important;--vscode-sideBarSectionHeader-background:${chromeTint}!important;--vscode-activityBar-background:${barTint}!important;--vscode-panel-background:transparent!important;--vscode-panelSection-dropBackground:${chromeTint}!important;--vscode-terminal-background:transparent!important;--vscode-editorGroupHeader-tabsBackground:${chromeTint}!important;--vscode-tab-inactiveBackground:transparent!important;--vscode-tab-activeBackground:${tabActiveTint}!important;--vscode-titleBar-activeBackground:${barTint}!important;--vscode-titleBar-inactiveBackground:${barTint}!important;--vscode-statusBar-background:${barTint}!important;--vscode-auxiliaryBar-background:transparent!important;--vscode-chat-requestBackground:${chromeTint}!important;}`,
-        // Left Explorer Sidebar, Activity Bar, Title Bar, Status Bar
-        '.monaco-workbench .part.sidebar,.monaco-workbench .part.sidebar>.content,.monaco-workbench .part.sidebar .composite.title,.monaco-workbench .part.sidebar .pane-header,.monaco-workbench .part.sidebar .monaco-list,.monaco-workbench .part.sidebar .monaco-list-rows,.monaco-workbench .part.sidebar .monaco-tl-row,.monaco-workbench .part.sidebar .monaco-scrollable-element{background:transparent!important;background-color:transparent!important;}',
-        `.monaco-workbench .part.activitybar,.monaco-workbench .part.activitybar>.content,.monaco-workbench .part.titlebar,.monaco-workbench .part.statusbar{background-color:${barTint}!important;border-color:${theme.border}!important;}`,
-        `.monaco-workbench .part.editor .editor-group-container>.title,.monaco-workbench .tabs-and-actions-container,.monaco-workbench .tabs-container{background-color:${chromeTint}!important;}`,
+        '#workbench\\.parts\\.sidebar,#workbench\\.parts\\.sidebar>.content,#workbench\\.parts\\.sidebar .composite.title,#workbench\\.parts\\.sidebar .pane-header,#workbench\\.parts\\.sidebar .monaco-list,#workbench\\.parts\\.sidebar .monaco-list-rows,#workbench\\.parts\\.sidebar .monaco-tl-row,#workbench\\.parts\\.sidebar .monaco-scrollable-element{background:transparent!important;background-color:transparent!important;}',
+        `#workbench\\.parts\\.activitybar,#workbench\\.parts\\.activitybar>.content,#workbench\\.parts\\.titlebar,#workbench\\.parts\\.statusbar{background-color:${barTint}!important;border-color:${theme.border}!important;}`,
+        `#workbench\\.parts\\.editor .editor-group-container>.title,.monaco-workbench .tabs-and-actions-container,.monaco-workbench .tabs-container{background-color:${chromeTint}!important;}`,
         `.monaco-workbench .tab:not(.active){background-color:transparent!important;}.monaco-workbench .tab.active{background-color:${tabActiveTint}!important;}`,
-        // Bottom Panel & Integrated Terminal (xterm.js)
-        '.monaco-workbench .part.panel,.monaco-workbench .part.panel>.content,.monaco-workbench .part.panel .composite.title,.monaco-workbench .part.panel .pane-header,.monaco-workbench .part.panel .monaco-list,.monaco-workbench .part.panel .monaco-list-rows,.monaco-workbench .terminal-outer-container,.monaco-workbench .terminal-wrapper,.monaco-workbench .terminal,.monaco-workbench .xterm,.monaco-workbench .xterm-viewport,.monaco-workbench .xterm-screen{background:transparent!important;background-color:transparent!important;}',
-        // Right Auxiliary Bar & Antigravity Agent Chat Panel
-        '.monaco-workbench .part.auxiliarybar,.monaco-workbench .part.auxiliarybar>.content,.monaco-workbench .part.auxiliarybar .composite.title,.monaco-workbench .part.auxiliarybar .pane-header,.monaco-workbench .part.auxiliarybar .monaco-list,.monaco-workbench .part.auxiliarybar .monaco-list-rows,.monaco-workbench .part.auxiliarybar .interactive-session,.monaco-workbench .part.auxiliarybar .interactive-list,.monaco-workbench .part.auxiliarybar [class*="bg-"]{background-color:transparent!important;}',
-        `.monaco-workbench .part.sidebar,.monaco-workbench .part.auxiliarybar,.monaco-workbench .part.panel{border-color:${theme.border}!important;}`
+        '#workbench\\.parts\\.panel,#workbench\\.parts\\.panel>.content,#workbench\\.parts\\.panel .composite.title,#workbench\\.parts\\.panel .pane-header,#workbench\\.parts\\.panel .monaco-list,#workbench\\.parts\\.panel .monaco-list-rows,#workbench\\.parts\\.panel .terminal-outer-container,#workbench\\.parts\\.panel .terminal-wrapper,#workbench\\.parts\\.panel .terminal,#workbench\\.parts\\.panel .xterm,#workbench\\.parts\\.panel .xterm-viewport,#workbench\\.parts\\.panel .xterm-screen{background:transparent!important;background-color:transparent!important;}',
+        '#workbench\\.parts\\.auxiliarybar,#workbench\\.parts\\.auxiliarybar>.content,#workbench\\.parts\\.auxiliarybar .composite.title,#workbench\\.parts\\.auxiliarybar .pane-header,#workbench\\.parts\\.auxiliarybar .monaco-list,#workbench\\.parts\\.auxiliarybar .monaco-list-rows,#workbench\\.parts\\.auxiliarybar .interactive-session,#workbench\\.parts\\.auxiliarybar .interactive-list{background:transparent!important;background-color:transparent!important;}',
+        `#workbench\\.parts\\.sidebar,#workbench\\.parts\\.auxiliarybar,#workbench\\.parts\\.panel{border-color:${theme.border}!important;}`
       );
     }
 
-    // Keep interactive popups, autocomplete, tooltips, command palette, and context menus crisp & opaque
     rules.push(
       `:root,body,.monaco-workbench{--vscode-editorWidget-background:${theme.card}!important;--vscode-editorSuggestWidget-background:${theme.card}!important;--vscode-editorHoverWidget-background:${theme.card}!important;--vscode-quickInput-background:${theme.card}!important;--vscode-menu-background:${theme.card}!important;}`,
       `.monaco-editor .suggest-widget,.monaco-editor .monaco-hover,.context-view .monaco-menu-container,.quick-input-widget,.monaco-dialog-box{background-color:${theme.card}!important;border-color:${theme.border}!important;}`
@@ -520,7 +545,7 @@
     if (typeof drawAsciiScene !== 'function') return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
-    const calm = prefs.calmEditor ? { l: w * 0.18, r: w * 0.82 } : null;
+    const calm = prefs.calmEditor ? { l: w * 0.18, r: w * 0.82, t: 0 } : { l: 0, r: 0, t: 0 };
     simTime += dtSeconds;
     const t0 = performance.now();
     drawAsciiScene(ctx, w, h, theme, simTime, prefs.intensity / 100, calm, {
@@ -600,7 +625,7 @@
   let searchInput, filterBtns = [], pauseBtn, offBtn, gridWrap;
   let activeFilter = 'all';
   const collapsedSecs = new Set();
-  let intensityInput, intensityVal, scrimInput, scrimVal, scopeSelect, glyphSelect, scaleSelect;
+  let intensityInput, intensityVal, scrimInput, scrimVal, layerModeSelect, scopeSelect, glyphSelect, scaleSelect;
   let calmCheck, recolorCheck, customModeSelect, customDimInput, customDimVal, uploadStatus;
 
   function renderThemeGrid() {
@@ -733,6 +758,7 @@
     if (offBtn) offBtn.setAttribute('aria-pressed', String(prefs.theme === 'off'));
     if (intensityInput) { intensityInput.value = String(prefs.intensity); intensityVal.textContent = prefs.intensity + '%'; }
     if (scrimInput) { scrimInput.value = String(prefs.scrimOpacity); scrimVal.textContent = prefs.scrimOpacity + '%'; }
+    if (layerModeSelect) layerModeSelect.value = prefs.layerMode;
     if (scopeSelect) scopeSelect.value = prefs.scope;
     if (glyphSelect) glyphSelect.value = prefs.glyphs;
     if (scaleSelect) scaleSelect.value = prefs.scale;
@@ -845,6 +871,16 @@
     scrimInput.addEventListener('input', () => {
       prefs.scrimOpacity = Number(scrimInput.value);
       scrimVal.textContent = prefs.scrimOpacity + '%';
+      savePrefs();
+      syncBackdropAndStyles();
+    });
+
+    layerModeSelect = el('select', { class: 'search' },
+      el('option', { value: 'blend' }, 'Full-Screen Blend (All Panels: Explorer, Editor, Terminal, Agent)'),
+      el('option', { value: 'behind' }, 'Behind Workbench (Transparent Panels)')
+    );
+    layerModeSelect.addEventListener('change', () => {
+      prefs.layerMode = layerModeSelect.value;
       savePrefs();
       syncBackdropAndStyles();
     });
@@ -966,6 +1002,11 @@
           el('div', { class: 'field' },
             el('div', { class: 'field-top' }, el('span', {}, 'Wallpaper Intensity'), intensityVal),
             intensityInput
+          ),
+          el('div', { class: 'field' },
+            el('div', { class: 'field-top' }, el('span', {}, 'Wallpaper Layer Mode')),
+            layerModeSelect,
+            el('div', { class: 'hint' }, 'Full-Screen Blend guarantees visibility over Explorer, Editor, WebGL Terminal & Agent Chat.')
           ),
           el('div', { class: 'field' },
             el('div', { class: 'field-top' }, el('span', {}, 'Surface Scope')),
