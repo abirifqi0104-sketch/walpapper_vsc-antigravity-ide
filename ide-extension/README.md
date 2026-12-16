@@ -1,13 +1,13 @@
-# Antigravity IDE & VS Code — ASCII Wallpapers Extension
+# Ekstensi ASCII Wallpapers — Antigravity IDE & VS Code
 
-Layer 1 of the Hybrid architecture. Works out-of-the-box in both **Antigravity IDE** and **Visual Studio Code** (`v1.90+`) with **zero modification** to IDE installation files.
+**Layer 1** dari Arsitektur Hybrid. Bekerja langsung di **Antigravity IDE** maupun **Visual Studio Code** (`v1.90+`) **tanpa memodifikasi file instalasi IDE** sama sekali.
 
-## Features
-- **Sidebar Theme Studio**: Live animated ASCII preview of all 110 themes inside Antigravity IDE's Activity Bar.
-- **Instant IDE Color Theming**: Automatically applies matching `workbench.colorCustomizations` to Editor, Sidebar, Activity Bar, Title Bar, Status Bar, Panel, and Terminal while keeping IntelliSense/Hover popups crisp and opaque.
-- **Command Palette & Status Bar**: Click the Status Bar item or press `Ctrl+Alt+Shift+W` (`Cmd+Alt+Shift+W` on macOS) to search and switch all 110 themes.
-- **Live Canvas Synergy**: Enable **Translucent colors** when paired with the optional Live Canvas Workbench Engine (`../ide/manage-ide-wallpapers.cjs`).
+## Fitur
+- **Sidebar Theme Studio**: Pratinjau animasi ASCII langsung dari seluruh 110 tema di Activity Bar.
+- **Pewarnaan IDE Otomatis**: Menerapkan `workbench.colorCustomizations` yang serasi pada Editor, Sidebar, Activity Bar, Title Bar, Status Bar, Panel, dan Terminal sambil menjaga popup IntelliSense & *hover* tetap *opaque* dan tajam dibaca.
+- **Command Palette & Status Bar**: Klik indikator tema di Status Bar atau tekan `Ctrl+Alt+Shift+W` (`Cmd+Alt+Shift+W` di macOS) untuk mencari dan mengganti tema dengan cepat.
+- **Sinergi Live Canvas**: Aktifkan opsi **Translucent colors** saat dipadukan dengan *Live Canvas Workbench Engine* opsional (`../ide/manage-ide-wallpapers.cjs`).
 
-## Quick Load in Antigravity IDE or VS Code
-1. Open the `ide-extension` folder in **Antigravity IDE** or **Visual Studio Code** and press `F5` (Extension Development Host), **or**
-2. Package into a `.vsix` file (copy `../wallpaper-scenes.js` and `../shared/themes-catalog.js` into `media/` first if building a standalone `.vsix`, then run `npx @vscode/vsce package`), and install via **Extensions → Install from VSIX...**.
+## Cara Menjalankan di Antigravity IDE atau VS Code
+1. Buka folder `ide-extension` di **Antigravity IDE** atau **Visual Studio Code** lalu tekan `F5` (*Extension Development Host*), **atau**
+2. Paketkan menjadi berkas `.vsix` (salin `../wallpaper-scenes.js` dan `../shared/themes-catalog.js` ke folder `media/` terlebih dahulu jika ingin membuat `.vsix` mandiri, lalu jalankan `npx @vscode/vsce package`), kemudian pasang melalui **Extensions → Install from VSIX...**.
